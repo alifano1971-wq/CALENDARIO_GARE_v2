@@ -669,11 +669,18 @@
       renderCategorieFilter();
       renderAll();
     }
+   const MESE_INIZIALE = "2026-01";
 
-    function renderMesiFilter() {
-      const MESE_INIZIALE = "2026-01";
+function applicaFiltro(gare, valoreMese, renderGare) {
+  const filtrate = valoreMese === "all"
+    ? gare
+    : gare.filter(g => g.meseChiave === valoreMese);
+  renderGare(filtrate, valoreMese);
+}
 
 function initFiltroMese(gare, selectEl, renderGare) {
+  if (!selectEl) return;
+
   const opzioni = Array.from(selectEl.options).map(o => o.value);
 
   if (opzioni.includes(MESE_INIZIALE)) {
@@ -682,6 +689,13 @@ function initFiltroMese(gare, selectEl, renderGare) {
     selectEl.value = "all";
   }
 
+  applicaFiltro(gare, selectEl.value, renderGare);
+}
+
+function renderMesiFilter(gare, selectEl, renderGare) {
+  // Qui popoli le <option> di selectEl (se non lo fai già altrove)
+  initFiltroMese(gare, selectEl, renderGare);
+}
   applicaFiltro(gare, selectEl.value, renderGare);
 }
 
