@@ -671,30 +671,35 @@
     }
 const MESE_INIZIALE = "2026-01";
 
-function applicaFiltro(gare, valoreMese, renderGare) {
-  const filtrate = valoreMese === "all"
-    ? gare
-    : (gare || []).filter(g => g.meseChiave === valoreMese);
-  renderGare(filtrate, valoreMese);
+function getMesiDisponibili(eventi) {
+  const set = new Set();
+  (eventi || []).forEach(ev => {
+    const d = String(normalizeDateStr(ev.data_evento) || "");
+    if (/^\d{4}-\d{2}/.test(d)) set.add(d.slice(0, 7));
+  });
+  return Array.from(set).sort();
 }
 
-function initFiltroMese(gare, selectEl, renderGare) {
+function renderMesiFilter(selectEl) {
   if (!selectEl) return;
 
-  const opzioni = Array.from(selectEl.options).map(o => o.value);
+  const mesi = getMesiDisponibili(state.eventi);
+  const current = state.selectedMonth;
 
-  if (opzioni.includes(MESE_INIZIALE)) {
+  selectEl.innerHTML =
+    `<option value="">Tutti i mesi</option>` +
+    mesi.map(m => `<option value="${m}">${m}</option>`).join("");
+
+  if (mesi.includes(MESE_INIZIALE)) {
     selectEl.value = MESE_INIZIALE;
-  } else if (opzioni.includes("all")) {
-    selectEl.value = "all";
+    state.selectedMonth = MESE_INIZIALE;
+  } else if (current && mesi.includes(current)) {
+    selectEl.value = current;
+    state.selectedMonth = current;
+  } else {
+    selectEl.value = "";
+    state.selectedMonth = "";
   }
-
-  applicaFiltro(gare, selectEl.value, renderGare);
-}
-
-function renderMesiFilter(gare, selectEl, renderGare) {
-  // Qui popoli le <option> di selectEl (se non lo fai già altrove)
-  initFiltroMese(gare, selectEl, renderGare);
 }
     function renderAtletiSelect() {
       const current = atletaSelect.value;
