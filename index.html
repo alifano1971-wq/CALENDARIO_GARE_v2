@@ -664,19 +664,41 @@
 
       const MESE_INIZIALE = "2026-01";
 
+function extractMonthKey(rawDate) {
+  if (!rawDate) return "";
+  const normalized = typeof normalizeDateStr === "function"
+    ? normalizeDateStr(rawDate)
+    : rawDate;
+  const str = String(normalized || "").trim();
+
+  // Caso standard: YYYY-MM-DD o YYYY-MM
+  const isoMatch = str.match(/^(\d{4}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
+
+  // Fallback per formati italiani DD/MM/YYYY o DD-MM-YYYY
+  const itMatch = str.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+  if (itMatch) {
+    const month = itMatch[2].padStart(2, "0");
+    return `${itMatch[3]}-${month}`;
+  }
+
+  return "";
+}
+
+function getMesiDisponibili(eventi) {
+  const mesiSet = new Set();
+  (eventi || []).forEach(ev => {
+    const monthKey = extractMonthKey(ev && ev.data_evento);
+    if (monthKey) mesiSet.add(monthKey);
+  });
+  return Array.from(mesiSet).sort();
+}
+
 function renderMesiFilter() {
   if (!filterMeseEvento) return;
 
-  const mesiSet = new Set();
-  (state.eventi || []).forEach(ev => {
-    const d = String(normalizeDateStr(ev.data_evento) || "");
-    if (/^\d{4}-\d{2}/.test(d)) {
-      mesiSet.add(d.slice(0, 7));
-    }
-  });
-
-  const mesi = Array.from(mesiSet).sort();
-  const prevValue = state.selectedMonth;
+  const mesi = getMesiDisponibili(state.eventi);
+  const previousSelected = state.selectedMonth || "";
 
   filterMeseEvento.innerHTML =
     `<option value="">Tutti i mesi</option>` +
@@ -686,56 +708,70 @@ function renderMesiFilter() {
     state.initialMonthApplied = true;
     if (mesi.includes(MESE_INIZIALE)) {
       state.selectedMonth = MESE_INIZIALE;
-    } else if (prevValue && mesi.includes(prevValue)) {
-      state.selectedMonth = prevValue;
+    } else if (previousSelected && mesi.includes(previousSelected)) {
+      state.selectedMonth = previousSelected;
     } else {
       state.selectedMonth = "";
     }
-  } else if (prevValue && mesi.includes(prevValue)) {
-    state.selectedMonth = prevValue;
+  } else if (previousSelected && mesi.includes(previousSelected)) {
+    state.selectedMonth = previousSelected;
   } else {
     state.selectedMonth = "";
   }
 
   filterMeseEvento.value = state.selectedMonth;
 }
-      ensureValidSelectedEvent();
-      renderAtletiSelect();
-      syncCategorieEditor();
-      renderCategorieFilter();
-      renderAll();
-    }
-const MESE_INIZIALE = "2026-01";
 
-function getMesiDisponibili(eventi) {
-  const set = new Set();
-  (eventi || []).forEach(ev => {
-    const d = String(normalizeDateStr(ev.data_evento) || "");
-    if (/^\d{4}-\d{2}/.test(d)) set.add(d.slice(0, 7));
+function getFilteredEventi() {
+  const today = new Date();
+  const cutoff = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 3);
+  const selectedMonth = state.selectedMonth && state.selectedMonth !== "all"
+    ? String(state.selectedMonth).trim()
+    : "";
+
+  return (state.eventi || []).filter(ev => {
+    const rawNormalized = typeof normalizeDateStr === "function"
+      ? normalizeDateStr(ev && ev.data_evento)
+      : (ev && ev.data_evento);
+    const dateStr = String(rawNormalized || "").trim();
+    const monthKey = extractMonthKey(ev && ev.data_evento);
+
+    if (!state.showPastEvents && dateStr) {
+      const isoMatch = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        const evDate = new Date(
+          parseInt(isoMatch[1], 10),
+          parseInt(isoMatch[2], 10) - 1,
+          parseInt(isoMatch[3], 10)
+        );
+        if (!isNaN(evDate.getTime()) && evDate < cutoff) {
+          return false;
+        }
+      }
+    }
+
+    if (selectedMonth) {
+      if (monthKey) {
+        if (monthKey !== selectedMonth) return false;
+      } else if (!dateStr.startsWith(selectedMonth)) {
+        return false;
+      }
+    }
+
+    return true;
   });
-  return Array.from(set).sort();
 }
 
-function renderMesiFilter(selectEl) {
-  if (!selectEl) return;
+function bindMesiFilterEvents() {
+  if (!filterMeseEvento || filterMeseEvento.dataset.boundChange === "1") return;
+  filterMeseEvento.dataset.boundChange = "1";
 
-  const mesi = getMesiDisponibili(state.eventi);
-  const current = state.selectedMonth;
-
-  selectEl.innerHTML =
-    `<option value="">Tutti i mesi</option>` +
-    mesi.map(m => `<option value="${m}">${m}</option>`).join("");
-
-  if (mesi.includes(MESE_INIZIALE)) {
-    selectEl.value = MESE_INIZIALE;
-    state.selectedMonth = MESE_INIZIALE;
-  } else if (current && mesi.includes(current)) {
-    selectEl.value = current;
-    state.selectedMonth = current;
-  } else {
-    selectEl.value = "";
-    state.selectedMonth = "";
-  }
+  filterMeseEvento.addEventListener("change", (e) => {
+    state.selectedMonth = e.target.value;
+    if (typeof ensureValidSelectedEvent === "function") ensureValidSelectedEvent();
+    if (typeof prefillFormForSelected === "function") prefillFormForSelected();
+    if (typeof renderAll === "function") renderAll();
+  });
 }
     function renderAtletiSelect() {
       const current = atletaSelect.value;
