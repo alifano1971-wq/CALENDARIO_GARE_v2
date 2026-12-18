@@ -671,17 +671,26 @@
     }
 
     function renderMesiFilter() {
-      const mesi = [...new Set(
-        state.eventi
-          .map(e => normalizeDateStr(e.data_evento).slice(0, 7))
-          .filter(m => /^\d{4}-\d{2}$/.test(m))
-      )].sort();
+      const MESE_INIZIALE = "2026-01";
 
-      filterMeseEvento.innerHTML = `<option value="">Tutti i mesi</option>` +
-        mesi.map(m => `<option value="${m}">${m}</option>`).join("");
-      filterMeseEvento.value = state.selectedMonth || "";
-    }
+function initFiltroMese(gare, selectEl, renderGare) {
+  const opzioni = Array.from(selectEl.options).map(o => o.value);
 
+  if (opzioni.includes(MESE_INIZIALE)) {
+    selectEl.value = MESE_INIZIALE;
+  } else if (opzioni.includes("all")) {
+    selectEl.value = "all";
+  }
+
+  applicaFiltro(gare, selectEl.value, renderGare);
+}
+
+function applicaFiltro(gare, valoreMese, renderGare) {
+  const filtrate = valoreMese === "all"
+    ? gare
+    : gare.filter(g => g.meseChiave === valoreMese);
+  renderGare(filtrate, valoreMese);
+}
     function renderAtletiSelect() {
       const current = atletaSelect.value;
       atletaSelect.innerHTML = `<option value="">-- Seleziona atleta --</option>` +
@@ -694,7 +703,7 @@
         atletaSelect.value = current;
       }
     }
-
+imposta mese iniziale
     function syncCategorieEditor() {
       const current = editCatAtletaSelect.value;
       editCatAtletaSelect.innerHTML = `<option value="">-- Seleziona atleta --</option>` +
