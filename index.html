@@ -662,7 +662,43 @@
       state.atleti = data.atleti || [];
       state.adesioni = data.adesioni || [];
 
-      renderMesiFilter();
+      const MESE_INIZIALE = "2026-01";
+
+function renderMesiFilter() {
+  if (!filterMeseEvento) return;
+
+  const mesiSet = new Set();
+  (state.eventi || []).forEach(ev => {
+    const d = String(normalizeDateStr(ev.data_evento) || "");
+    if (/^\d{4}-\d{2}/.test(d)) {
+      mesiSet.add(d.slice(0, 7));
+    }
+  });
+
+  const mesi = Array.from(mesiSet).sort();
+  const prevValue = state.selectedMonth;
+
+  filterMeseEvento.innerHTML =
+    `<option value="">Tutti i mesi</option>` +
+    mesi.map(m => `<option value="${m}">${m}</option>`).join("");
+
+  if (!state.initialMonthApplied) {
+    state.initialMonthApplied = true;
+    if (mesi.includes(MESE_INIZIALE)) {
+      state.selectedMonth = MESE_INIZIALE;
+    } else if (prevValue && mesi.includes(prevValue)) {
+      state.selectedMonth = prevValue;
+    } else {
+      state.selectedMonth = "";
+    }
+  } else if (prevValue && mesi.includes(prevValue)) {
+    state.selectedMonth = prevValue;
+  } else {
+    state.selectedMonth = "";
+  }
+
+  filterMeseEvento.value = state.selectedMonth;
+}
       ensureValidSelectedEvent();
       renderAtletiSelect();
       syncCategorieEditor();
