@@ -669,12 +669,12 @@
       renderCategorieFilter();
       renderAll();
     }
-   const MESE_INIZIALE = "2026-01";
+const MESE_INIZIALE = "2026-01";
 
 function applicaFiltro(gare, valoreMese, renderGare) {
   const filtrate = valoreMese === "all"
     ? gare
-    : gare.filter(g => g.meseChiave === valoreMese);
+    : (gare || []).filter(g => g.meseChiave === valoreMese);
   renderGare(filtrate, valoreMese);
 }
 
@@ -695,15 +695,6 @@ function initFiltroMese(gare, selectEl, renderGare) {
 function renderMesiFilter(gare, selectEl, renderGare) {
   // Qui popoli le <option> di selectEl (se non lo fai già altrove)
   initFiltroMese(gare, selectEl, renderGare);
-}
-  applicaFiltro(gare, selectEl.value, renderGare);
-}
-
-function applicaFiltro(gare, valoreMese, renderGare) {
-  const filtrate = valoreMese === "all"
-    ? gare
-    : gare.filter(g => g.meseChiave === valoreMese);
-  renderGare(filtrate, valoreMese);
 }
     function renderAtletiSelect() {
       const current = atletaSelect.value;
